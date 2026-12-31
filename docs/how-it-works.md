@@ -20,7 +20,7 @@ Rejected alternatives:
 
 ## The fragile part
 
-JSON import only exists as a menu command, so `importer.ts` clicks it in the headless companion:
+JSON import only exists as a menu command, so `importer.rs` clicks it in the headless companion:
 DevTools for the menu, xdotool for the native file dialog. It relies on:
 
 - the element `#settings` and the menu text "Import Data as JSON"
@@ -71,28 +71,33 @@ Everdo does not document these. `tests/e2e` guards the ones we depend on.
 
 Every MCP session is a separate process, so its memory multiplies.
 
-- **Bun, compiled to one executable.** It brings SQLite, HTTP, WebSocket and a bundler, so the
-  official MCP SDK and its schema library are the only dependencies. Precompiled bytecode and
-  dropping unused SDK code keep startup short. Node.js needed about 8 MB more per session.
+- **Rust, compiled to one 9 MB executable** that contains SQLite and the official MCP SDK. There is
+  no runtime to load, which is where nearly all of the savings below come from.
 - **The database does the filtering and paging**, so a list never loads more than one page.
 - **One renderer process and no window manager** in the companion.
 - **`--no-zygote` breaks Everdo's window.** It looks like a large saving because nothing renders.
 
-Measured with 4 open sessions next to a real Everdo, on a database of 2,000 items. "Private" is
-what each further session costs.
+Measured with `scripts/bench.sh`: 4 open sessions next to a real Everdo with 2,000 items, medians.
+"Private" is what each further session costs.
 
-| | Python, own protocol code (v0.1.0) | Python, MCP SDK | TypeScript, MCP SDK |
-|---|---|---|---|
-| Private memory, idle | 17 MB | 51 MB | **14 MB** |
-| Private memory, after 500 reads | **20 MB** | 58 MB | 22 MB |
-| Private memory, after 2 writes | 20 MB | 53 MB | **15 MB** |
-| Resident memory (shared pages included), idle | **32 MB** | 73 MB | 40 MB |
-| Start until the tools are listed | 0.40 s | 1.27 s | **0.30 s** |
-| CPU to start | 0.28 s | 1.13 s | 0.26 s, then 0.3 s once while idle |
-| CPU per read | 9.9 ms | 13.5 ms | **6.7 ms** |
-| CPU per write | 79 ms | **77 ms** | 138 ms |
+| | TypeScript, Bun | Rust |
+|---|---|---|
+| Private memory, idle | 14.2 MB | **0.6 MB** |
+| Private memory, after 500 reads | 41.8 MB | **11.0 MB** |
+| Private memory, after 2 writes | 19.5 MB | **2.5 MB** |
+| Resident memory (shared pages included), idle | 40.1 MB | **5.7 MB** |
+| Start until the tools are listed | 139 ms | **5 ms** |
+| CPU to start and stop | 203 ms | **6 ms** |
+| CPU per read | 4.4 ms | 4.7 ms |
+| Read latency, median | **4.0 ms** | 5.4 ms |
+| Read latency, 95th percentile | 10.3 ms | 10.0 ms |
+| CPU per write, without / with xdotool | 68 / 230 ms | **18 / 178 ms** |
+| Write duration | 2.3 s | 2.2 s |
+| Executable | 165 MB | **9 MB** |
 
-Reads are faster mostly because of the paging above, which the Python versions did not have.
+Reads do not get faster, because both spend the time in the same SQLite queries. The Rust server
+also passes every request between threads, so that a write never blocks a read; this costs about
+1 ms. Writes take as long as Everdo's import dialog does.
 
 ## Remaining risk
 

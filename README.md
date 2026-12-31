@@ -93,26 +93,26 @@ Measured on Everdo 1.11.15 with one idle MCP session. Memory is what each part d
 | Part | Memory | CPU, idle |
 |---|---|---|
 | Companion: Everdo and its virtual screen, always on | about 170 MB | 1 to 3% of one core |
-| MCP server, one per open session | 14 MB, 22 MB after many reads | none, after 0.3 s once at startup |
+| MCP server, one per open session | 0.6 MB, 11 MB after many reads | none |
 
-The first session adds about 25 MB that all sessions share. The image takes 780 MB on disk. To free
+The first session adds about 5 MB that all sessions share. The image takes 540 MB on disk. To free
 the companion's memory, run `docker compose stop`; sync and the MCP pause until
 `docker compose start`.
 
 ## Development
 
-Written in TypeScript for [Bun](https://bun.com) 1.5, on the official
-[MCP SDK](https://github.com/modelcontextprotocol/typescript-sdk).
+Written in Rust, on the official [MCP SDK](https://github.com/modelcontextprotocol/rust-sdk). The
+end-to-end tests are in TypeScript for [Bun](https://bun.com) 1.5 and only need the image.
 
 ```bash
-bun install
 scripts/setup.sh   # in a source checkout, builds and runs your code
-bun run test       # unit tests
-scripts/e2e.sh     # real Everdo instances in Docker, about 2 minutes
-bun run check      # formatting, lint and types
+cargo test         # unit tests
+cargo fmt && cargo clippy --all-targets
+bun install && scripts/e2e.sh   # real Everdo instances in Docker, about 2 minutes
+scripts/bench.sh old=<image> new=<image>   # compares speed and memory
 ```
 
-**Releasing:** raise `version` in `package.json` and merge to `main`. CI tests the image
+**Releasing:** raise `version` in `Cargo.toml` and merge to `main`. CI tests the image
 against real Everdo instances and scans it with Trivy, then publishes it to GitHub's registry and
 Docker Hub and creates the GitHub release. Docker Hub needs the repository variable
 `DOCKERHUB_USERNAME` and the secret `DOCKERHUB_TOKEN`; without them it is skipped.

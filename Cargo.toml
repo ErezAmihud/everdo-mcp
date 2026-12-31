@@ -1,0 +1,36 @@
+[package]
+name = "everdo-mcp"
+version = "0.1.0"
+description = "MCP server for the Everdo GTD app, with automatic multi-computer sync"
+license = "Apache-2.0"
+edition = "2024"
+rust-version = "1.89"
+publish = false
+
+[dependencies]
+anyhow = "1"
+chrono = { version = "0.4", default-features = false, features = ["clock"] }
+garde = { version = "0.23", default-features = false, features = ["derive"] }
+rmcp = { version = "3.17", default-features = false, features = ["server", "transport-io"] }
+rusqlite = { version = "0.44", features = ["bundled"] }
+schemars = "1"
+serde = { version = "1", features = ["derive"] }
+serde_json = { version = "1", features = ["preserve_order"] }
+tokio = { version = "1", features = ["io-std", "rt", "time"] }
+tungstenite = { version = "0.30", default-features = false, features = ["handshake"] }
+ureq = { version = "3", default-features = false, features = ["json", "rustls"] }
+uuid = { version = "1", features = ["v4"] }
+
+[dev-dependencies]
+rmcp = { version = "3.17", default-features = false, features = ["client"] }
+tempfile = "3"
+tokio = { version = "1", features = ["io-util", "macros"] }
+
+[[test]]
+name = "unit"
+path = "tests/unit/main.rs"
+
+[profile.release]
+codegen-units = 1
+lto = true
+strip = true

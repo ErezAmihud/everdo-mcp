@@ -1,23 +1,16 @@
 {
-  "name": "everdo-mcp",
-  "version": "0.1.0",
-  "description": "MCP server for the Everdo GTD app, with automatic multi-computer sync",
+  "name": "everdo-mcp-e2e",
+  "description": "End-to-end tests of everdo-mcp",
   "license": "Apache-2.0",
   "private": true,
   "type": "module",
   "packageManager": "bun@1.5.0",
   "scripts": {
-    "build": "bun build src/main.ts --compile --minify-whitespace --minify-syntax --bytecode --format=esm --no-compile-autoload-dotenv --no-compile-autoload-bunfig --outfile=dist/everdo-mcp",
-    "check": "prettier --check src tests '*.{js,json}' && eslint . && tsc",
-    "test": "bun test tests/unit"
+    "check": "prettier --check tests '*.{js,json}' && eslint . && tsc"
   },
   "prettier": {
     "printWidth": 100,
     "singleQuote": true
-  },
-  "dependencies": {
-    "@modelcontextprotocol/server": "^2.6.0",
-    "zod": "^4.6.7"
   },
   "devDependencies": {
     "@modelcontextprotocol/client": "^2.6.0",

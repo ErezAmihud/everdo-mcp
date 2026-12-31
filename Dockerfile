@@ -1,9 +1,10 @@
-FROM oven/bun:1.5.0-slim AS build
+FROM rust:1-slim-trixie AS build
 WORKDIR /app
-COPY package.json bun.lock ./
-RUN bun install --frozen-lockfile --production
+COPY Cargo.toml Cargo.lock ./
 COPY src ./src
-RUN bun run build
+# The caches keep rebuilds short; they do not end up in the image.
+RUN --mount=type=cache,target=/usr/local/cargo/registry --mount=type=cache,target=/app/target \
+    cargo build --release --locked && cp target/release/everdo-mcp /everdo-mcp
 
 FROM debian:trixie-slim
 # Xvfb and xdotool give Everdo an invisible desktop; the libraries are Electron's.
@@ -13,7 +14,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
         libxss1 libxtst6 \
     && rm -rf /var/lib/apt/lists/*
 LABEL org.opencontainers.image.source=https://github.com/ErezAmihud/everdo-mcp
-COPY --from=build /app/dist/everdo-mcp /usr/local/bin/
+COPY --from=build /everdo-mcp /usr/local/bin/
 COPY docker/start.sh /app/docker/
 
 ENV DISPLAY=:9 EVERDO_DATA_DIR=/data

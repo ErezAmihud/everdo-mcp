@@ -1,8 +1,11 @@
 /** The few DevTools commands needed to click visible elements in Everdo's window. */
 
-import { EverdoError } from './errors.ts';
-
 const TIMEOUT_MS = 15_000;
+const MENU_BUTTON = '#settings';
+const MENU_ENTRY = 'Import Data as JSON';
+const SKIP_SYNC_OFFER = 'Continue without sync';
+const POLL_MS = 50;
+const GTK_SETTLE_MS = 300;
 
 // Both return the element's centre, or null while it is hidden or covered by a dialog.
 const CENTRE = `
@@ -37,12 +40,12 @@ export class DevToolsPage {
       const response = await fetch(`${devtoolsUrl}/json/list`, { signal });
       const pages = (await response.json()) as { url: string; webSocketDebuggerUrl: string }[];
       const window = pages.find(({ url }) => url.endsWith('/index.html'));
-      if (!window) throw new EverdoError('its page is not loaded');
+      if (!window) throw new Error('its page is not loaded');
       const socket = new WebSocket(window.webSocketDebuggerUrl);
       await nextEvent(socket, 'open');
       return new DevToolsPage(socket);
     } catch (error) {
-      throw new EverdoError(`Cannot reach Everdo's window: ${error}`, { cause: error });
+      throw new Error(`Cannot reach Everdo's window: ${error}`, { cause: error });
     }
   }
 
@@ -59,7 +62,7 @@ export class DevToolsPage {
 
   async click(finder: string, argument: string): Promise<void> {
     const position = (await this.find(finder, argument)) as [number, number] | null | undefined;
-    if (!position) throw new EverdoError(`'${argument}' is not clickable`);
+    if (!position) throw new Error(`'${argument}' is not clickable`);
     const [x, y] = position;
     const button = { x, y, button: 'left', clickCount: 1 };
     await this.#send('Input.dispatchMouseEvent', { type: 'mousePressed', ...button });
@@ -79,7 +82,7 @@ export class DevToolsPage {
     this.#socket.send(JSON.stringify({ id: this.#lastId, method, params }));
     const { id, error, result } = JSON.parse(String((await answered).data)) as Reply;
     if (error || id !== this.#lastId) {
-      throw new EverdoError(`${method} failed: ${error?.message ?? 'unexpected reply'}`);
+      throw new Error(`${method} failed: ${error?.message ?? 'unexpected reply'}`);
     }
     return result;
   }
@@ -87,7 +90,7 @@ export class DevToolsPage {
 
 function nextEvent(socket: WebSocket, type: 'open' | 'message') {
   const { promise, resolve, reject } = Promise.withResolvers<Event & { data?: unknown }>();
-  const lost = () => reject(new EverdoError("Lost contact with Everdo's window"));
+  const lost = () => reject(new Error("Lost contact with Everdo's window"));
   const listening = new AbortController();
   const timer = setTimeout(lost, TIMEOUT_MS);
   const { signal } = listening;
@@ -97,4 +100,26 @@ function nextEvent(socket: WebSocket, type: 'open' | 'message') {
     clearTimeout(timer);
     listening.abort();
   });
+}
+
+/** Dismisses first-run offers and stray dialogs until the menu button is clickable. */
+export async function reachMainWindow(page: DevToolsPage): Promise<void> {
+  await waitUntil(async () => {
+    const menuIsOpen = await page.find(FIND_TEXT, MENU_ENTRY);
+    if (!menuIsOpen && (await page.find(FIND_SELECTOR, MENU_BUTTON))) return true;
+    if (await page.find(FIND_TEXT, SKIP_SYNC_OFFER)) await page.click(FIND_TEXT, SKIP_SYNC_OFFER);
+    else await page.pressEscape();
+    await Bun.sleep(GTK_SETTLE_MS);
+    return false;
+  }, "Everdo's main window");
+}
+
+async function waitUntil(condition: () => Promise<unknown>, description: string): Promise<void> {
+  const deadline = performance.now() + TIMEOUT_MS;
+  while (!(await condition())) {
+    if (performance.now() >= deadline) {
+      throw new Error(`Timed out waiting for ${description}`);
+    }
+    await Bun.sleep(POLL_MS);
+  }
 }

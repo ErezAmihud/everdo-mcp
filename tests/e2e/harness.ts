@@ -11,6 +11,7 @@ import { Client } from '@modelcontextprotocol/client';
 import { StdioClientTransport } from '@modelcontextprotocol/client/stdio';
 
 const IMAGE = process.env.EVERDO_MCP_IMAGE ?? 'everdo-mcp:e2e';
+const BUN_IMAGE = 'oven/bun:1.5.0-slim';
 const APP_DIR = process.env.EVERDO_APP_DIR ?? '/snap/everdo/current';
 const REPOSITORY = join(import.meta.dir, '../..');
 // The same restrictions as in compose.yaml.
@@ -62,10 +63,11 @@ export class Computer {
     throw new Error(`${this.name} is not healthy: ${await docker('logs', this.name)}`);
   }
 
-  /** The image has no other JavaScript runtime, but its executable can act as plain Bun. */
+  /** The image has no JavaScript runtime, so a container that shares its network and data helps. */
   run(...args: string[]): Promise<string> {
+    const shared = ['--network', `container:${this.name}`, '--volumes-from', this.name];
     const script = '/repository/tests/e2e/in-container.ts';
-    return docker('exec', '-e', 'BUN_BE_BUN=1', this.name, 'everdo-mcp', script, ...args);
+    return docker('run', '--rm', ...shared, BUN_IMAGE, 'bun', script, ...args);
   }
 
   async sql(query: string, ...parameters: string[]): Promise<Row[]> {
