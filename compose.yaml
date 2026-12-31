@@ -1,0 +1,14 @@
+services:
+  everdo:
+    image: "ghcr.io/erezamihud/everdo-mcp:${EVERDO_MCP_VERSION:-latest}"
+    container_name: everdo-companion
+    init: true
+    restart: unless-stopped
+    shm_size: 512m
+    env_file: .env
+    ports:
+      # Everdo's terms forbid exposing this port to the internet or to untrusted networks.
+      - "${EVERDO_BIND_ADDRESS:-127.0.0.1}:${EVERDO_PORT:-11111}:11111"
+    volumes:
+      - "${EVERDO_APP_DIR:-/snap/everdo/current}:/opt/everdo:ro"
+      - "${EVERDO_DATA:-./data}:/data"

@@ -1,0 +1,5 @@
+# Used by scripts/setup.sh in a source checkout: runs this code instead of a released image.
+services:
+  everdo:
+    build: .
+    image: everdo-mcp:dev

@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "everdo": {
+      "command": "docker",
+      "args": ["exec", "-i", "everdo-companion", "everdo-mcp"]
+    }
+  }
+}
