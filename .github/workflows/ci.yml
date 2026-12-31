@@ -1,4 +1,4 @@
-# Tests every change. On main, a version in package.json that has no release yet is released.
+# Tests every change. On main, a version in Cargo.toml that has no release yet is released.
 name: CI
 
 on:
@@ -19,10 +19,12 @@ jobs:
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - run: cargo fmt --check
+      - run: cargo clippy --locked --all-targets -- -D warnings
+      - run: cargo test --locked
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
       - run: bun install --frozen-lockfile
       - run: bun run check
-      - run: bun run test
 
   image:
     needs: checks
@@ -56,7 +58,7 @@ jobs:
         if: github.event_name == 'push'
         id: version
         run: |
-          version=$(jq --raw-output .version package.json)
+          version=$(cargo metadata --no-deps --format-version 1 | jq --raw-output '.packages[0].version')
           echo "version=$version" >>"$GITHUB_OUTPUT"
           if gh release view "v$version" >/dev/null 2>&1; then
             echo "v$version is already released"

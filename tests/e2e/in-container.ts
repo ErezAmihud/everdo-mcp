@@ -1,8 +1,7 @@
-/** Runs inside a test container. Usage: in-container.ts sql <query> [parameter...] | text | ready */
+/** Runs next to a test container. Usage: in-container.ts sql <query> [parameter...] | text | ready */
 import { Database } from 'bun:sqlite';
 
-import { DevToolsPage } from '../../src/devtools.ts';
-import { reachMainWindow } from '../../src/importer.ts';
+import { DevToolsPage, reachMainWindow } from './devtools.ts';
 
 const [command, query = '', ...parameters] = process.argv.slice(2);
 

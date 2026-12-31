@@ -1,0 +1,3 @@
+# The tests compare local dates.
+[env]
+TZ = "Asia/Jerusalem"
