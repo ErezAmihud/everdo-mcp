@@ -5,6 +5,14 @@ services:
     init: true
     restart: unless-stopped
     shm_size: 512m
+    # Everdo runs without its own sandbox here, so the container is locked down instead. It stays
+    # root, because rootless Docker maps root to you, and data/ would not be writable otherwise.
+    read_only: true
+    tmpfs: [/tmp, /run, /root]
+    security_opt: ["no-new-privileges:true"]
+    cap_drop: [ALL]
+    # For a data/ folder that belongs to your own user under rootful Docker.
+    cap_add: [DAC_OVERRIDE, FOWNER]
     env_file: .env
     ports:
       # Everdo's terms forbid exposing this port to the internet or to untrusted networks.

@@ -95,7 +95,7 @@ Measured on Everdo 1.11.15 with one idle MCP session. Memory is what each part d
 | Companion: Everdo and its virtual screen, always on | about 170 MB | 1 to 3% of one core |
 | MCP server, one per open session | 14 MB, 22 MB after many reads | none, after 0.3 s once at startup |
 
-The first session adds about 25 MB that all sessions share. The image takes 790 MB on disk. To free
+The first session adds about 25 MB that all sessions share. The image takes 780 MB on disk. To free
 the companion's memory, run `docker compose stop`; sync and the MCP pause until
 `docker compose start`.
 
@@ -113,6 +113,8 @@ bun run check      # formatting, lint and types
 ```
 
 **Releasing:** raise `version` in `package.json` and merge to `main`. CI tests the image
-against real Everdo instances, then publishes it and creates the GitHub release.
+against real Everdo instances and scans it with Trivy, then publishes it to GitHub's registry and
+Docker Hub and creates the GitHub release. Docker Hub needs the repository variable
+`DOCKERHUB_USERNAME` and the secret `DOCKERHUB_TOKEN`; without them it is skipped.
 
 Design decisions and measured Everdo behaviour: [docs/how-it-works.md](docs/how-it-works.md).
