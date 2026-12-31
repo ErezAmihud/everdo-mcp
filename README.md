@@ -93,21 +93,26 @@ Measured on Everdo 1.11.15 with one idle MCP session. Memory is what each part d
 | Part | Memory | CPU, idle |
 |---|---|---|
 | Companion: Everdo and its virtual screen, always on | about 170 MB | 1 to 3% of one core |
-| MCP server (Python), one per open session | 24 MB, 27 MB after a write | none |
+| MCP server, one per open session | 14 MB, 22 MB after many reads | none, after 0.3 s once at startup |
 
-The image takes 620 MB on disk. To free the companion's memory, run
-`docker compose stop`; sync and the MCP pause until `docker compose start`.
+The first session adds about 25 MB that all sessions share. The image takes 790 MB on disk. To free
+the companion's memory, run `docker compose stop`; sync and the MCP pause until
+`docker compose start`.
 
 ## Development
 
+Written in TypeScript for [Bun](https://bun.com) 1.5, on the official
+[MCP SDK](https://github.com/modelcontextprotocol/typescript-sdk).
+
 ```bash
-scripts/setup.sh                 # in a source checkout, builds and runs your code
-uv run pytest --numprocesses 4   # unit tests
-scripts/e2e.sh                   # real Everdo instances in Docker, about 2 minutes
-uv run ruff check && uv run pyrefly check
+bun install
+scripts/setup.sh   # in a source checkout, builds and runs your code
+bun run test       # unit tests
+scripts/e2e.sh     # real Everdo instances in Docker, about 2 minutes
+bun run check      # formatting, lint and types
 ```
 
-**Releasing:** raise the version with `uv version --bump minor` and merge to `main`. CI tests the
-image against real Everdo instances, then publishes it and creates the GitHub release.
+**Releasing:** raise `version` in `package.json` and merge to `main`. CI tests the image
+against real Everdo instances, then publishes it and creates the GitHub release.
 
 Design decisions and measured Everdo behaviour: [docs/how-it-works.md](docs/how-it-works.md).

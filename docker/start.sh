@@ -10,7 +10,7 @@ fi
 # The directory holds the task database, the sync password and a TLS key.
 umask 077
 chmod 700 "$EVERDO_DATA_DIR"
-everdo-provision
+everdo-mcp provision
 
 # A stale lock from an unclean stop would keep Xvfb from starting.
 rm -f "/tmp/.X${DISPLAY#:}-lock"

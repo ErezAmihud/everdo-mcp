@@ -20,7 +20,7 @@ Rejected alternatives:
 
 ## The fragile part
 
-JSON import only exists as a menu command, so `importer.py` clicks it in the headless companion:
+JSON import only exists as a menu command, so `importer.ts` clicks it in the headless companion:
 DevTools for the menu, xdotool for the native file dialog. It relies on:
 
 - the element `#settings` and the menu text "Import Data as JSON"
@@ -59,13 +59,28 @@ Everdo does not document these. `tests/e2e` guards the ones we depend on.
 
 Every MCP session is a separate process, so its memory multiplies.
 
-- **No MCP SDK at runtime.** Its type definitions cost about 46 MB per session, so `protocol.py`
-  implements the small tools-only part of the spec. The tests run it against the official client.
-  Together with the next point this took a session from 61 MB to 24 MB, and startup from 2.8 s to
-  0.7 s.
-- **Networking modules load on first use**, because many sessions only read.
+- **Bun, compiled to one executable.** It brings SQLite, HTTP, WebSocket and a bundler, so the
+  official MCP SDK and its schema library are the only dependencies. Precompiled bytecode and
+  dropping unused SDK code keep startup short. Node.js needed about 8 MB more per session.
+- **The database does the filtering and paging**, so a list never loads more than one page.
 - **One renderer process and no window manager** in the companion.
 - **`--no-zygote` breaks Everdo's window.** It looks like a large saving because nothing renders.
+
+Measured with 4 open sessions next to a real Everdo, on a database of 2,000 items. "Private" is
+what each further session costs.
+
+| | Python, own protocol code (v0.1.0) | Python, MCP SDK | TypeScript, MCP SDK |
+|---|---|---|---|
+| Private memory, idle | 17 MB | 51 MB | **14 MB** |
+| Private memory, after 500 reads | **20 MB** | 58 MB | 22 MB |
+| Private memory, after 2 writes | 20 MB | 53 MB | **15 MB** |
+| Resident memory (shared pages included), idle | **32 MB** | 73 MB | 40 MB |
+| Start until the tools are listed | 0.40 s | 1.27 s | **0.30 s** |
+| CPU to start | 0.28 s | 1.13 s | 0.26 s, then 0.3 s once while idle |
+| CPU per read | 9.9 ms | 13.5 ms | **6.7 ms** |
+| CPU per write | 79 ms | **77 ms** | 138 ms |
+
+Reads are faster mostly because of the paging above, which the Python versions did not have.
 
 ## Remaining risk
 

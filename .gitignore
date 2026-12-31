@@ -1,7 +1,17 @@
+# Node
+node_modules/
+coverage/
+*.log
+*.tsbuildinfo
+.eslintcache
+
+# Python
 .venv/
 __pycache__/
 .pytest_cache/
 .ruff_cache/
+
+# Everdo
 dist/
 .env
 *.key

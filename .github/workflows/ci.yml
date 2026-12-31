@@ -1,4 +1,4 @@
-# Tests every change. On main, a version in pyproject.toml that has no release yet is released.
+# Tests every change. On main, a version in package.json that has no release yet is released.
 name: CI
 
 on:
@@ -19,12 +19,10 @@ jobs:
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v7
-      - uses: astral-sh/setup-uv@v10.4.2
-      - run: uv sync --locked
-      - run: uv run ruff format --check
-      - run: uv run ruff check
-      - run: uv run pyrefly check
-      - run: uv run pytest --numprocesses auto
+      - uses: oven-sh/setup-bun@v2
+      - run: bun install --frozen-lockfile
+      - run: bun run check
+      - run: bun run test
 
   image:
     needs: checks
@@ -38,18 +36,19 @@ jobs:
       EVERDO_MCP_IMAGE: ghcr.io/erezamihud/everdo-mcp:candidate
     steps:
       - uses: actions/checkout@v7
-      - uses: astral-sh/setup-uv@v10.4.2
+      - uses: oven-sh/setup-bun@v2
+      - run: bun install --frozen-lockfile
       - name: Install Everdo, which the image does not contain
         run: sudo snap install everdo
       - run: docker build --tag "$EVERDO_MCP_IMAGE" .
       - name: Test against real Everdo instances
-        run: uv run --locked pytest tests/e2e --numprocesses 2 --dist loadfile
+        run: bun test tests/e2e --parallel=2 --timeout 180000
 
       - name: Look for an unreleased version
         if: github.event_name == 'push'
         id: version
         run: |
-          version=$(uv version --short)
+          version=$(jq --raw-output .version package.json)
           echo "version=$version" >>"$GITHUB_OUTPUT"
           if gh release view "v$version" >/dev/null 2>&1; then
             echo "v$version is already released"

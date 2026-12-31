@@ -1,11 +1,11 @@
-FROM python:3.12-slim-bookworm AS build
-COPY --from=ghcr.io/astral-sh/uv:0.9 /uv /usr/local/bin/uv
+FROM oven/bun:1.5.0-slim AS build
 WORKDIR /app
-COPY pyproject.toml uv.lock README.md ./
+COPY package.json bun.lock ./
+RUN bun install --frozen-lockfile --production
 COPY src ./src
-RUN uv sync --frozen --no-dev --no-editable --compile-bytecode
+RUN bun run build
 
-FROM python:3.12-slim-bookworm
+FROM debian:bookworm-slim
 # Xvfb and xdotool give Everdo an invisible desktop; the libraries are Electron's.
 RUN apt-get update && apt-get install -y --no-install-recommends \
         xvfb xdotool dbus dbus-x11 tzdata fonts-dejavu-core \
@@ -13,11 +13,10 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
         libxss1 libxtst6 \
     && rm -rf /var/lib/apt/lists/*
 LABEL org.opencontainers.image.source=https://github.com/ErezAmihud/everdo-mcp
-WORKDIR /app
-COPY --from=build /app/.venv ./.venv
-COPY docker/ ./docker/
+COPY --from=build /app/dist/everdo-mcp /usr/local/bin/
+COPY docker/start.sh /app/docker/
 
-ENV PATH="/app/.venv/bin:$PATH" DISPLAY=:9 EVERDO_DATA_DIR=/data
+ENV DISPLAY=:9 EVERDO_DATA_DIR=/data
 HEALTHCHECK --interval=2m --timeout=10s --start-period=60s --start-interval=2s \
-    CMD ["python", "-S", "/app/docker/healthcheck.py"]
+    CMD ["everdo-mcp", "healthcheck"]
 CMD ["/app/docker/start.sh"]
