@@ -13,6 +13,13 @@ import { StdioClientTransport } from '@modelcontextprotocol/client/stdio';
 const IMAGE = process.env.EVERDO_MCP_IMAGE ?? 'everdo-mcp:e2e';
 const APP_DIR = process.env.EVERDO_APP_DIR ?? '/snap/everdo/current';
 const REPOSITORY = join(import.meta.dir, '../..');
+// The same restrictions as in compose.yaml.
+const LOCKED_DOWN = [
+  '--read-only',
+  ...['/tmp', '/run', '/root'].flatMap((path) => ['--tmpfs', path]),
+  ...['--security-opt', 'no-new-privileges:true'],
+  ...['--cap-drop', 'ALL', '--cap-add', 'DAC_OVERRIDE', '--cap-add', 'FOWNER'],
+];
 const SYNC_DEADLINE_MS = 25_000;
 const STARTUP_MS = 180_000;
 
@@ -39,7 +46,7 @@ export class Computer {
     const volumes = [`${APP_DIR}:/opt/everdo:ro`, `${REPOSITORY}:/repository:ro`, '/data'];
     await docker(
       ...['run', '--detach', '--init', '--shm-size=512m', '--name', this.name],
-      ...['--network', network, '--health-interval=2s', ...variables],
+      ...['--network', network, '--health-interval=2s', ...LOCKED_DOWN, ...variables],
       ...volumes.flatMap((volume) => ['--volume', volume]),
       IMAGE,
     );

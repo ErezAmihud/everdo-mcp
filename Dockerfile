@@ -5,11 +5,11 @@ RUN bun install --frozen-lockfile --production
 COPY src ./src
 RUN bun run build
 
-FROM debian:bookworm-slim
+FROM debian:trixie-slim
 # Xvfb and xdotool give Everdo an invisible desktop; the libraries are Electron's.
 RUN apt-get update && apt-get install -y --no-install-recommends \
         xvfb xdotool dbus dbus-x11 tzdata fonts-dejavu-core \
-        libasound2 libatspi2.0-0 libgbm1 libgtk-3-0 libnotify4 libnss3 libsecret-1-0 \
+        libasound2t64 libatspi2.0-0t64 libgbm1 libgtk-3-0t64 libnotify4 libnss3 libsecret-1-0 \
         libxss1 libxtst6 \
     && rm -rf /var/lib/apt/lists/*
 LABEL org.opencontainers.image.source=https://github.com/ErezAmihud/everdo-mcp

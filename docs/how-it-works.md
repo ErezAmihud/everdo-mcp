@@ -55,6 +55,18 @@ Everdo does not document these. `tests/e2e` guards the ones we depend on.
    suggested; we could not reproduce it. The file is therefore kept until the change is in the
    database.
 
+## Security
+
+- **The container is locked down** (`compose.yaml`): read-only, no new privileges, and only the two
+  capabilities needed to write to `data/`. This matters because Everdo runs with its own sandbox
+  off, as it does in the snap.
+- **Only Everdo's sync port is reachable from outside**, and it refuses requests without the key.
+  The DevTools port, which could control Everdo, listens on the container's loopback.
+- **It runs as root inside the container.** With rootless Docker that is your own user, and any
+  other user could not write to `data/`.
+- **CI blocks an image that has a high or critical vulnerability with an available fix.** Debian
+  has known ones without a fix, mostly in the libraries that Everdo's window needs.
+
 ## Keeping it light
 
 Every MCP session is a separate process, so its memory multiplies.
