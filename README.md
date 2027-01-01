@@ -21,6 +21,15 @@ goes through Everdo itself, so its built-in sync does the rest. This is an unoff
 
 ## Install
 
+**With an AI agent:** paste this into Claude Code, Cline or a similar agent.
+
+```
+Install the Everdo MCP server by following
+https://raw.githubusercontent.com/ErezAmihud/everdo-mcp/main/llms-install.md
+```
+
+**By hand:** follow the steps below.
+
 You need Linux (x86-64), Docker with the compose plugin, and
 [Everdo](https://everdo.net) installed, for example with `sudo snap install everdo`.
 
